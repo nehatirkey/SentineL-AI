@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sentinel AI | Live Webcam &amp; MongoDB Threat Analytics</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Sentinel AI Command Center</h1>
+      <p class="subtitle">{{ venue.name }} &middot; {{ venue.type }}</p>
+    </div>
+    <div class="status-pills">
+      <span id="pill-detector" class="pill">AI: Loading...</span>
+      <span id="pill-db" class="pill">DB: Loading...</span>
+      <span id="pill-sensors" class="pill">Sensors: Loading...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Side-by-Side Row: Live Webcam Detection (Left) + MongoDB Graph & Watchlist (Right) -->
+    <section class="split-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Live Webcam &amp; Camera Nodes</h2>
+          <span class="hint">Color boxes: Red=Weapon/Danger &middot; Amber=Suspicious &middot; Green=Normal</span>
+        </div>
+        <div id="camera-grid" class="camera-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>MongoDB Threat Analytics Graph</h2>
+          <span id="db-mode-note" class="hint">Live sync with database</span>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi kpi-weapon">
+            <span class="kpi-label">Weapons Detected</span>
+            <strong id="kpi-weapon" class="kpi-val">0</strong>
+          </div>
+          <div class="kpi kpi-danger">
+            <span class="kpi-label">Danger Events</span>
+            <strong id="kpi-danger" class="kpi-val">0</strong>
+          </div>
+          <div class="kpi kpi-suspicious">
+            <span class="kpi-label">Suspicious Activities</span>
+            <strong id="kpi-suspicious" class="kpi-val">0</strong>
+          </div>
+        </div>
+
+        <div class="charts-wrap">
+          <div class="chart-box">
+            <h3>Detections by Category</h3>
+            <canvas id="category-chart" width="420" height="190"></canvas>
+          </div>
+          <div class="chart-box">
+            <h3>Live Detection Timeline</h3>
+            <canvas id="timeline-chart" width="420" height="190"></canvas>
+          </div>
+        </div>
+
+        <div class="watchlist-grid">
+          <div class="watch-card">
+            <h4>Weapons Detection List</h4>
+            <ul id="list-weapons" class="watch-list"><li class="hint">None recorded</li></ul>
+          </div>
+          <div class="watch-card">
+            <h4>Danger Items / Events</h4>
+            <ul id="list-danger" class="watch-list"><li class="hint">None recorded</li></ul>
+          </div>
+          <div class="watch-card">
+            <h4>Suspicious Activities</h4>
+            <ul id="list-suspicious" class="watch-list"><li class="hint">None recorded</li></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Categorized Detections Table (MongoDB) -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Database Detection Table (Danger, Suspicious Activities &amp; Weapons)</h2>
+        <div class="filter-tabs">
+          <button class="btn btn-sm active-tab" data-cat="ALL" onclick="setCategoryFilter('ALL', this)">All</button>
+          <button class="btn btn-sm btn-secondary" data-cat="WEAPON" onclick="setCategoryFilter('WEAPON', this)">Weapons</button>
+          <button class="btn btn-sm btn-secondary" data-cat="DANGER" onclick="setCategoryFilter('DANGER', this)">Danger</button>
+          <button class="btn btn-sm btn-secondary" data-cat="SUSPICIOUS" onclick="setCategoryFilter('SUSPICIOUS', this)">Suspicious</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Time (UTC)</th>
+              <th>Camera</th>
+              <th>Category</th>
+              <th>Detected Object / Activity</th>
+              <th>Event Type</th>
+              <th>Confidence</th>
+              <th>Supporting Sensors</th>
+            </tr>
+          </thead>
+          <tbody id="detections-body">
+            <tr><td colspan="8" class="empty">Waiting for live detections...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sensor Fusion Controls -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Sensor Fusion Status (CAM-01 Demo Controls)</h2>
+        <span class="hint">Sensors support visual AI &mdash; never treated as sole proof of weapon</span>
+      </div>
+      <div class="sensor-bar">
+        <button class="btn" onclick="triggerSensor('CAM-01', 'pir', true)">Trigger PIR</button>
+        <button class="btn" onclick="triggerSensor('CAM-01', 'door_magnetic', true)">Trigger Door Open</button>
+        <button class="btn" onclick="triggerSensor('CAM-01', 'metal_detector', true)">Trigger Metal</button>
+        <button class="btn" onclick="triggerSensor('CAM-01', 'ir_passage', true)">Trigger IR Passage</button>
+        <button class="btn btn-secondary" onclick="clearSensors('CAM-01')">Clear Sensors</button>
+      </div>
+      <div id="sensor-status" class="sensor-status"></div>
+    </section>
+
+    <!-- Verified Incident Alerts Table -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Verified Incident &amp; Alert Management</h2>
+        <button class="btn btn-secondary" onclick="refreshAll()">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Time (UTC)</th>
+              <th>Camera</th>
+              <th>Event</th>
+              <th>Severity</th>
+              <th>Supporting Sensors</th>
+              <th>Summary</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="alerts-body">
+            <tr><td colspan="9" class="empty">No verified incidents recorded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

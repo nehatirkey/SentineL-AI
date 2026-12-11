@@ -1,0 +1,17 @@
+SENTINEL_AI/
+│
+├── app.py
+├── requirements.txt
+│
+├── camera/
+│   ├── camera_test.py
+│   └── camera_manager.py
+│
+├── detection/
+├── sensors/
+├── server/
+├── database/
+├── dashboard/
+├── config/
+│   └── settings.py
+└── tests/
